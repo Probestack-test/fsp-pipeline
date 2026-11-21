@@ -240,7 +240,13 @@ def plan(project,checks,target_type=''):
             commands.append(('TEST',command))
         return 'maven:3.9.9-eclipse-temurin-'+str(maven_java_version(project)),commands
     if (project/'package.json').exists():
-        scripts=json.loads((project/'package.json').read_text()).get('scripts',{});commands=[];install='npm ci --ignore-scripts'
+        scripts=json.loads((project/'package.json').read_text()).get('scripts',{});commands=[]
+        # 'npm ci' refuses to run without a committed lockfile -- a generated bundle that was never
+        # built locally (e.g. a freshly generated MCP server) has no package-lock.json, so it needs
+        # 'npm install' instead. A project that does carry a lockfile still gets the faster, exact,
+        # reproducible 'npm ci'.
+        has_lockfile=(project/'package-lock.json').exists() or (project/'npm-shrinkwrap.json').exists()
+        install='npm ci --ignore-scripts' if has_lockfile else 'npm install --ignore-scripts'
         if 'COMPILE' in checks:
             build='npm run build' if scripts.get('build') else 'npm run typecheck' if scripts.get('typecheck') else None
             if build is None:raise ValueError('No existing Node build or typecheck script')

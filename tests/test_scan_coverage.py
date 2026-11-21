@@ -32,6 +32,22 @@ class CoverageReports(unittest.TestCase):
             image, _ = scanner.plan(root, ['TEST'])
             self.assertEqual('node:20-bookworm-slim', image)
 
+    def test_node_without_a_lockfile_uses_npm_install(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            (root / 'package.json').write_text('{"scripts":{"build":"tsc"}}')
+            _, commands = scanner.plan(root, ['COMPILE'])
+            self.assertIn('npm install --ignore-scripts', commands[0][1])
+            self.assertNotIn('npm ci', commands[0][1])
+
+    def test_node_with_a_committed_lockfile_uses_npm_ci(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            (root / 'package.json').write_text('{"scripts":{"build":"tsc"}}')
+            (root / 'package-lock.json').write_text('{}')
+            _, commands = scanner.plan(root, ['COMPILE'])
+            self.assertIn('npm ci --ignore-scripts', commands[0][1])
+
     def test_python_image_matches_pyproject_requirement(self):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
